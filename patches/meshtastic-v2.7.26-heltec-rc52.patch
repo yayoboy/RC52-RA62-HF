@@ -1,0 +1,162 @@
+diff --git a/src/graphics/Screen.cpp b/src/graphics/Screen.cpp
+index 39de336..da5c5e5 100644
+--- a/src/graphics/Screen.cpp
++++ b/src/graphics/Screen.cpp
+@@ -446,7 +446,8 @@ Screen::Screen(ScanI2C::DeviceAddress address, meshtastic_Config_DisplayConfig_O
+         LOG_INFO("SSD1306 init success");
+     }
+ #elif defined(ST7735_CS) || defined(ILI9341_DRIVER) || defined(ILI9342_DRIVER) || defined(ST7701_CS) || defined(ST7789_CS) ||    \
+-    defined(RAK14014) || defined(HX8357_CS) || defined(ILI9488_CS) || defined(ST7796_CS) || defined(HACKADAY_COMMUNICATOR)
++    defined(RAK14014) || defined(HX8357_CS) || defined(ILI9488_CS) || defined(ST7796_CS) || defined(HACKADAY_COMMUNICATOR) ||     \
++    defined(HELTEC_RC52)
+     dispdev = new TFTDisplay(address.address, -1, -1, geometry,
+                              (address.port == ScanI2C::I2CPort::WIRE1) ? HW_I2C::I2C_TWO : HW_I2C::I2C_ONE);
+ #elif defined(USE_EINK) && !defined(USE_EINK_DYNAMICDISPLAY) && !defined(USE_EINK_PARALLELDISPLAY)
+@@ -738,7 +739,8 @@ void Screen::setup()
+ #else
+     if (!config.display.flip_screen) {
+ #if defined(ST7701_CS) || defined(ST7735_CS) || defined(ILI9341_DRIVER) || defined(ILI9342_DRIVER) || defined(ST7789_CS) ||      \
+-    defined(RAK14014) || defined(HX8357_CS) || defined(ILI9488_CS) || defined(ST7796_CS) || defined(HACKADAY_COMMUNICATOR)
++    defined(RAK14014) || defined(HX8357_CS) || defined(ILI9488_CS) || defined(ST7796_CS) || defined(HACKADAY_COMMUNICATOR) ||     \
++    defined(HELTEC_RC52)
+         static_cast<TFTDisplay *>(dispdev)->flipScreenVertically();
+ #elif defined(USE_ST7789)
+         static_cast<ST7789Spi *>(dispdev)->flipScreenVertically();
+diff --git a/src/graphics/TFTDisplay.cpp b/src/graphics/TFTDisplay.cpp
+index ea700ef..808e40a 100644
+--- a/src/graphics/TFTDisplay.cpp
++++ b/src/graphics/TFTDisplay.cpp
+@@ -124,7 +124,7 @@ static void rak14014_tpIntHandle(void)
+     _rak14014_touch_int = true;
+ }
+ 
+-#elif defined(HACKADAY_COMMUNICATOR)
++#elif defined(HACKADAY_COMMUNICATOR) || defined(HELTEC_RC52)
+ #include <Arduino_GFX_Library.h>
+ Arduino_DataBus *bus = nullptr;
+ Arduino_GFX *tft = nullptr;
+@@ -1285,7 +1285,7 @@ void TFTDisplay::display(bool fromBlank)
+                     x_LastPixelUpdate = x;
+                 }
+             }
+-#if defined(HACKADAY_COMMUNICATOR)
++#if defined(HACKADAY_COMMUNICATOR) || defined(HELTEC_RC52)
+             tft->draw16bitBeRGBBitmap(x_FirstPixelUpdate, y, &linePixelBuffer[x_FirstPixelUpdate],
+                                       (x_LastPixelUpdate - x_FirstPixelUpdate + 1), 1);
+ #else
+@@ -1357,7 +1357,7 @@ void TFTDisplay::sendCommand(uint8_t com)
+         display(true);
+         if (portduino_config.displayBacklight.pin > 0)
+             digitalWrite(portduino_config.displayBacklight.pin, TFT_BACKLIGHT_ON);
+-#elif defined(HACKADAY_COMMUNICATOR)
++#elif defined(HACKADAY_COMMUNICATOR) || defined(HELTEC_RC52)
+         tft->displayOn();
+ #elif !defined(RAK14014) && !defined(M5STACK) && !defined(UNPHONE) && !defined(HELTEC_MESH_NODE_T096) &&                         \
+     !defined(HELTEC_MESH_NODE_T1)
+@@ -1373,7 +1373,7 @@ void TFTDisplay::sendCommand(uint8_t com)
+ #endif
+ #if defined(RAK14014) || defined(HELTEC_MESH_NODE_T096) || defined(HELTEC_MESH_NODE_T1)
+ #elif !defined(M5STACK) && !defined(ST7789_CS) &&                                                                                \
+-    !defined(HACKADAY_COMMUNICATOR) // T-Deck gets brightness set in Screen.cpp in the handleSetOn function
++    !defined(HACKADAY_COMMUNICATOR) && !defined(HELTEC_RC52) // T-Deck gets brightness set in Screen.cpp in handleSetOn
+         tft->setBrightness(172);
+ #endif
+         break;
+@@ -1385,7 +1385,7 @@ void TFTDisplay::sendCommand(uint8_t com)
+         tft->clear();
+         if (portduino_config.displayBacklight.pin > 0)
+             digitalWrite(portduino_config.displayBacklight.pin, !TFT_BACKLIGHT_ON);
+-#elif defined(HACKADAY_COMMUNICATOR)
++#elif defined(HACKADAY_COMMUNICATOR) || defined(HELTEC_RC52)
+         tft->displayOff();
+ #elif !defined(RAK14014) && !defined(M5STACK) && !defined(UNPHONE) && !defined(HELTEC_MESH_NODE_T096) &&                         \
+     !defined(HELTEC_MESH_NODE_T1)
+@@ -1400,7 +1400,7 @@ void TFTDisplay::sendCommand(uint8_t com)
+         unphone.backlight(false); // using unPhone library
+ #endif
+ #if defined(RAK14014) || defined(HELTEC_MESH_NODE_T096) || defined(HELTEC_MESH_NODE_T1)
+-#elif !defined(M5STACK) && !defined(HACKADAY_COMMUNICATOR)
++#elif !defined(M5STACK) && !defined(HACKADAY_COMMUNICATOR) && !defined(HELTEC_RC52)
+         tft->setBrightness(0);
+ #endif
+         break;
+@@ -1416,7 +1416,7 @@ void TFTDisplay::setDisplayBrightness(uint8_t _brightness)
+ {
+ #if defined(RAK14014) || defined(HELTEC_MESH_NODE_T096) || defined(HELTEC_MESH_NODE_T1)
+     // todo
+-#elif !defined(HACKADAY_COMMUNICATOR)
++#elif !defined(HACKADAY_COMMUNICATOR) && !defined(HELTEC_RC52)
+     tft->setBrightness(_brightness);
+     LOG_DEBUG("Brightness is set to value: %i ", _brightness);
+ #endif
+@@ -1434,7 +1434,8 @@ bool TFTDisplay::hasTouch(void)
+ {
+ #ifdef RAK14014
+     return true;
+-#elif !defined(M5STACK) && !defined(HACKADAY_COMMUNICATOR) && !defined(HELTEC_MESH_NODE_T096) && !defined(HELTEC_MESH_NODE_T1)
++#elif !defined(M5STACK) && !defined(HACKADAY_COMMUNICATOR) && !defined(HELTEC_MESH_NODE_T096) &&                                 \
++    !defined(HELTEC_MESH_NODE_T1) && !defined(HELTEC_RC52)
+     return tft->touch() != nullptr;
+ #else
+     return false;
+@@ -1453,7 +1454,8 @@ bool TFTDisplay::getTouch(int16_t *x, int16_t *y)
+     } else {
+         return false;
+     }
+-#elif !defined(M5STACK) && !defined(HACKADAY_COMMUNICATOR) && !defined(HELTEC_MESH_NODE_T096) && !defined(HELTEC_MESH_NODE_T1)
++#elif !defined(M5STACK) && !defined(HACKADAY_COMMUNICATOR) && !defined(HELTEC_MESH_NODE_T096) &&                                 \
++    !defined(HELTEC_MESH_NODE_T1) && !defined(HELTEC_RC52)
+     return tft->getTouch(x, y);
+ #else
+     return false;
+@@ -1478,6 +1480,15 @@ bool TFTDisplay::connect()
+                              0 /* row offset 1 */, 14 /* col offset 2 */, 0 /* row offset 2 */, nv3007_279_init_operations,
+                              sizeof(nv3007_279_init_operations));
+ 
++#elif defined(HELTEC_RC52)
++    // NV3001B su SPI1. Il pannello va alimentato prima di parlargli.
++    pinMode(NV3001B_ENABLE, OUTPUT);
++    digitalWrite(NV3001B_ENABLE, LOW); // attivo LOW
++    delay(20);
++    SPI1.setPins(NV3001B_MISO, NV3001B_SCK, NV3001B_MOSI);
++    bus = new Arduino_HWSPI(NV3001B_DC, NV3001B_CS, &SPI1, true);
++    tft = new Arduino_NV3001B(bus, NV3001B_RESET, 3 /* rotation */, true /* IPS */, TFT_WIDTH, TFT_HEIGHT, 0, 0, 0, 0);
++
+ #else
+     tft = new LGFX;
+ #endif
+@@ -1494,6 +1505,12 @@ bool TFTDisplay::connect()
+         LOG_DEBUG("TFT Success!");
+     else
+         LOG_ERROR("TFT Fail!");
++#elif defined(HELTEC_RC52)
++    bool beginStatus = tft->begin(SPI_FREQUENCY);
++    if (beginStatus)
++        LOG_DEBUG("TFT Success!");
++    else
++        LOG_ERROR("TFT Fail!");
+ #else
+     tft->init();
+ #endif
+diff --git a/src/main.cpp b/src/main.cpp
+index 084dd29..5c3a05f 100644
+--- a/src/main.cpp
++++ b/src/main.cpp
+@@ -846,7 +846,7 @@ void setup()
+ 
+ #if defined(ST7701_CS) || defined(ST7735_CS) || defined(USE_EINK) || defined(ILI9341_DRIVER) || defined(ILI9342_DRIVER) ||       \
+     defined(ST7789_CS) || defined(HX8357_CS) || defined(USE_ST7789) || defined(ILI9488_CS) || defined(ST7796_CS) ||              \
+-    defined(USE_SPISSD1306) || defined(USE_ST7796) || defined(HACKADAY_COMMUNICATOR)
++    defined(USE_SPISSD1306) || defined(USE_ST7796) || defined(HACKADAY_COMMUNICATOR) || defined(HELTEC_RC52)
+         screen = new graphics::Screen(screen_found, screen_model, screen_geometry);
+ #elif defined(ARCH_PORTDUINO)
+         if ((screen_found.port != ScanI2C::I2CPort::NO_I2C || portduino_config.displayPanel) &&
+@@ -972,7 +972,7 @@ void setup()
+ // the current region name)
+ #if defined(ST7701_CS) || defined(ST7735_CS) || defined(USE_EINK) || defined(ILI9341_DRIVER) || defined(ILI9342_DRIVER) ||       \
+     defined(ST7789_CS) || defined(HX8357_CS) || defined(USE_ST7789) || defined(ILI9488_CS) || defined(ST7796_CS) ||              \
+-    defined(USE_ST7796) || defined(USE_SPISSD1306) || defined(HACKADAY_COMMUNICATOR)
++    defined(USE_ST7796) || defined(USE_SPISSD1306) || defined(HACKADAY_COMMUNICATOR) || defined(HELTEC_RC52)
+     if (screen)
+         screen->setup();
+ #elif defined(ARCH_PORTDUINO)
